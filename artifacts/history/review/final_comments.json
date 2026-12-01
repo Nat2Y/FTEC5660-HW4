@@ -1,0 +1,46 @@
+[
+  {
+    "title": "常见 of 句式无法提取公司并错误拒答",
+    "file": "hw4.py",
+    "start_line": 310,
+    "end_line": 327,
+    "severity": "P1",
+    "category": "LOGIC",
+    "confidence": 10,
+    "rationale": "实测 What was the revenue of Brightwater Software in FY2025, in USD millions? 返回 companies=[]，retrieve 返回 []。同一公司和指标在公开语料中有答案。现有正则只覆盖所有格等少量模板，私有题目改变措辞时会丢失公司。",
+    "suggestion": "补充 of/for 等句式的实体提取，并增加等义改写的回归案例。"
+  },
+  {
+    "title": "CFO 缩写扩展后原缩写仍参与覆盖率，导致错误拒答",
+    "file": "hw4.py",
+    "start_line": 111,
+    "end_line": 116,
+    "severity": "P1",
+    "category": "LOGIC",
+    "confidence": 10,
+    "rationale": "实测 Who was Halcyon Freight's CFO at the end of FY2025? 提取公司正确，但 terms 为 cfo/chief/financial/officer；原文使用完整职称，最多覆盖 3/4=75%，低于80%阈值，retrieve 返回 []。",
+    "suggestion": "展开 CFO/CEO 时移除原缩写或统一为同一规范 token，再验证缩写与全称检索一致。"
+  },
+  {
+    "title": "消融步骤捆绑了多个可独立变更的因素",
+    "file": "ablation.py",
+    "start_line": 37,
+    "end_line": 58,
+    "severity": "P2",
+    "category": "BUSINESS_SEMANTICS",
+    "confidence": 9,
+    "rationale": "Task 5 要求每行只改一个组件。V2 同时换分块策略并加入上下文头，V4 的 filtering 开关同时启用元数据筛选和 _query_terms 查询词改写，无法单独归因每项收益。README 已描述这些组合，但仍称每次只有一个改变。",
+    "suggestion": "将分块/上下文头、元数据过滤/查询词处理分别拆成独立版本，重跑并更新表格及分析。"
+  },
+  {
+    "title": "RSI 反思没有完整回应 Task 6 的指定问题",
+    "file": "output/pdf/reflection.md",
+    "start_line": 24,
+    "end_line": 40,
+    "severity": "P2",
+    "category": "BUSINESS_SEMANTICS",
+    "confidence": 10,
+    "rationale": "原作业第7页围绕强AI时代的个人选择、抱负、专业成就之外的特质、愿意付出的努力、身份和明天的行动提出七问。当前反思集中在 RSI 工程闭环，未完整回应这些问题。当前内容是按用户后来明确要求写成，此处仅指出评分主题的差异，不擅自改回。",
+    "suggestion": "可保留工程主线，以具体工程选择补充原题对应内容；或保留当前版本并接受该部分由 TA 判断。"
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "variant": "V8",
+  "change": "Reserve evidence per comparison company",
+  "mode": "live",
+  "chunks": 1165,
+  "recall_at_5": 1.0,
+  "kept": 1.0,
+  "rejected": 0.7142857142857143,
+  "abstention_points": 7.142857142857144,
+  "accuracy": 1.0,
+  "index_seconds": 0.3937860829755664,
+  "retrieval_seconds": 0.1353134997189045,
+  "total_seconds": 6.24510662490502,
+  "generator_usage": {
+    "llm_calls": 50,
+    "llm_input_tokens": 60184,
+    "llm_output_tokens": 177,
+    "cost_usd": 0.009099999999999997
+  },
+  "missed_evidence": [],
+  "wrong_answers": []
+}

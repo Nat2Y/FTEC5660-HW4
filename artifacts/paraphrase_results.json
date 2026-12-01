@@ -1,0 +1,30 @@
+[
+  {
+    "question": "What was the revenue of Brightwater Software in FY2025, in USD millions?",
+    "reference_question": "q002",
+    "answer": "1574.7",
+    "correct": true,
+    "retrieval_hit": true
+  },
+  {
+    "question": "Who was Halcyon Freight's CFO at the end of FY2025?",
+    "reference_question": "q014",
+    "answer": "Rachel Nyberg",
+    "correct": true,
+    "retrieval_hit": true
+  },
+  {
+    "question": "Who was Brightwater Software's CEO at the end of FY2025?",
+    "reference_question": "q010",
+    "answer": "Yara Castillo",
+    "correct": true,
+    "retrieval_hit": true
+  },
+  {
+    "question": "Who was the CFO of Northgate Robotics at the end of FY2025?",
+    "reference_question": "q048",
+    "answer": "Thomas Kaur",
+    "correct": true,
+    "retrieval_hit": true
+  }
+]

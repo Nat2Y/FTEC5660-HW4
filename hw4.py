@@ -34,53 +34,319 @@ load_dotenv()
 # =============================================================================
 
 
-def table_to_text(table_html: str) -> str:
-    """Task 1.1: turn one HTML <table> into text that keeps every value with its row and its column.
+from bs4 import BeautifulSoup
+from rank_bm25 import BM25Okapi
 
-    Put each value on a line (at most 400 characters) together with its row label and its column
-    header, e.g. "Revenue | 2025: 2,710.4 | 2024: 2,629.1", one table row per line, keep the text of
-    every cell unchanged, and include the caption (it holds the unit) in the output. Do not call the
-    LLM here.
-    """
+
+_STOP_WORDS = set('''a an the and or of to in at on for from by with as its it was were is are
+what which who how much many more higher did does do had has have held hold report reported
+end ended year fiscal fy december usd million millions percent company companies
+shares statement statements value generate generated earn earned spend
+set give announce management review results full fourth quarter q4'''.split())
+_ALIASES = {
+    'employees': 'employee', 'people': 'employee', 'headcount': 'employee',
+    'borrowing': 'borrowings', 'audited': 'audit', 'auditor': 'audit',
+    'headquartered': 'headquarters', 'buyback': 'repurchase',
+    'programme': 'program', 'inventories': 'inventory', 'expenses': 'expense',
+    'forecasts': 'forecast', 'estimates': 'estimate',
+}
+
+
+def _text(node) -> str:
+    return ' '.join(node.get_text(' ', strip=True).split())
+
+
+def _metadata(file_name: str, soup) -> dict:
+    heading = soup.find('h1')
+    company = re.sub(r'\s*\([^)]*\)\s*$', '', _text(heading)) if heading else ''
+    # The cover identifies the reporting year; the publication date may be next year.
+    cover = ' '.join(_text(t) for t in soup.find_all(['h1', 'h2', 'p'], limit=8))
+    if re.search(r'earnings\s+(?:conference\s+)?call', cover, re.I):
+        doc_type = 'earnings_call'
+        match = re.search(r'(?:full\s+year\s+|FY\s*)(20\d{2})', cover, re.I)
+    elif re.search(r'results\s+review', cover, re.I):
+        doc_type = 'research_report'
+        match = re.search(r'FY\s*(20\d{2})', cover, re.I)
+    else:
+        doc_type = 'annual_report'
+        match = re.search(r'annual\s+report\s+(20\d{2})', cover, re.I)
+    if not company or not match:
+        raise ValueError(f'Cannot identify company and reporting year in {file_name}')
+    return {'source': file_name, 'company': company,
+            'fiscal_year': int(match.group(1)), 'doc_type': doc_type}
+
+
+def _split_text(text: str, limit: int) -> list[str]:
+    parts = []
+    while len(text) > limit:
+        cut = text.rfind(' ', 0, limit + 1)
+        if cut < limit // 2:
+            cut = limit
+        parts.append(text[:cut])
+        text = text[cut:].lstrip()
+    if text:
+        parts.append(text)
+    return parts
+
+
+def _tokenize(text: str) -> list[str]:
+    words = re.findall(r'[a-z]+(?:-[a-z]+)*|\d+(?:[,.]\d+)*', text.casefold())
+    result = []
+    for word in words:
+        for part in word.split('-'):
+            if part in _STOP_WORDS or part.isdigit():
+                continue
+            if part in {'cfo', 'ceo'}:
+                result.extend(['chief', 'financial' if part == 'cfo' else 'executive', 'officer'])
+            else:
+                result.append(_ALIASES.get(part, part))
+    return result
+
+
+def _query_terms(question: str, parsed: dict) -> list[str]:
+    text = question
+    for name in parsed['companies']:
+        text = re.sub(re.escape(name), ' ', text, flags=re.I)
+    # A broker's name identifies the source, not the requested financial metric.
+    text = re.sub(r'does\s+.+?\s+(?:forecast|give|set)\s+', ' ', text, flags=re.I)
+    text = re.sub(r'\bFY\s*20\d{2}\b', ' ', text, flags=re.I)
+    terms = _tokenize(text)
+    terms = [t for t in terms if t not in {'s', 'firm', 'call', 'earnings', 'investment',
+                                         'forecast', 'guide', 'approximately', 'large', 'city', 'q'}]
+    if 'chief financial officer' in question.lower() or re.search(r'\bcfo\b', question, re.I):
+        terms += ['chief', 'financial', 'officer']
+    if 'chief executive officer' in question.lower() or re.search(r'\bceo\b', question, re.I):
+        terms += ['chief', 'executive', 'officer']
+    return list(dict.fromkeys(terms))
+
+
+def _eligible(chunk: Document, parsed: dict, question: str) -> bool:
+    if chunk.metadata['doc_type'] != parsed['doc_type']:
+        return False
+    year = parsed['fiscal_year']
+    if year is None:
+        return True
+    report_year = chunk.metadata['fiscal_year']
+    # Officers/auditors are point-in-time facts, not prior-year numeric columns.
+    if re.search(r'officer|\bCFO\b|\bCEO\b|audit', question, re.I):
+        return report_year == year
+    if parsed['doc_type'] == 'annual_report' and year not in (report_year, report_year - 1):
+        return False
+    return year == report_year or re.search(rf'(?<!\d){year}(?!\d)', chunk.page_content) is not None
+
+
+def _retrieve(index: dict, question: str, *, filtering: bool = True,
+              balanced: bool = True, abstain: bool = True, boosting: bool = True,
+              query_processing: bool = True) -> list[Document]:
+    chunks = index['chunks']
+    if not chunks:
+        return []
+    parsed = parse_query(question)
+    companies = [company_key(c) for c in parsed['companies']]
+    terms = _query_terms(question, parsed) if query_processing else _tokenize(question)
+    if not terms:
+        terms = _tokenize(question)
+    scores = index['bm25'].get_scores(terms)
+    wanted = set(terms)
+    candidates = []
+    for i, chunk in enumerate(chunks):
+        key = company_key(chunk.metadata['company'])
+        if filtering and (key not in companies or not _eligible(chunk, parsed, question)):
+            continue
+        coverage = len(wanted & index['tokens'][i]) / max(1, len(wanted))
+        score = float(scores[i])
+        if filtering and boosting:
+            score += 6 * coverage
+            if chunk.metadata.get('kind') == 'table':
+                score += 2
+            if chunk.metadata['fiscal_year'] == parsed['fiscal_year']:
+                score += 1
+            # Do not let peer valuations override a company's own financial summary.
+            if 'peer' in chunk.metadata.get('section', '').lower():
+                score -= 6
+        candidates.append((score, i, coverage))
+    candidates.sort(key=lambda item: (-item[0], item[1]))
+    if not candidates:
+        return []
+    if abstain:
+        if not companies or any(c not in index['companies'] for c in companies):
+            return []
+        for company in companies:
+            group = [c for c in candidates if company_key(chunks[c[1]].metadata['company']) == company]
+            # Require the actual metric words, not merely the company/year, in evidence.
+            if not group or max(c[2] for c in group[:5]) < 0.8:
+                return []
+    if not balanced or len(companies) <= 1:
+        return [chunks[i] for _, i, _ in candidates[:MAX_RETRIEVED]]
+    # Round-robin reserves evidence for every company before spending spare slots.
+    groups = [[i for _, i, _ in candidates if company_key(chunks[i].metadata['company']) == c]
+              for c in companies]
+    selected = []
+    for rank in range(MAX_RETRIEVED):
+        for group in groups:
+            if rank < len(group) and len(selected) < MAX_RETRIEVED:
+                selected.append(chunks[group[rank]])
+    return selected
+
+
+def table_to_text(table_html: str) -> str:
+    """Preserve captions and pair each value with its row and column labels."""
     ### YOUR CODE HERE
-    return ""
+    soup = BeautifulSoup(table_html, 'html.parser')
+    table = soup.find('table')
+    if table is None:
+        return ''
+    caption = table.find('caption')
+    lines = [_text(caption)] if caption else []
+    thead = table.find('thead')
+    header_rows = thead.find_all('tr') if thead else []
+    rows = table.find_all('tr')
+    if not header_rows and rows and all(c.name == 'th' for c in rows[0].find_all(['th', 'td'])):
+        header_rows = [rows[0]]
+    headers = []
+    # Expand header spans to keep column positions stable.
+    grid = {}
+    for r, row in enumerate(header_rows):
+        col = 0
+        for cell in row.find_all(['th', 'td'], recursive=False):
+            while (r, col) in grid:
+                col += 1
+            for dr in range(int(cell.get('rowspan', 1))):
+                for dc in range(int(cell.get('colspan', 1))):
+                    grid[r + dr, col + dc] = _text(cell)
+            col += int(cell.get('colspan', 1))
+    if grid:
+        for c in range(max(c for _, c in grid) + 1):
+            headers.append(' / '.join(dict.fromkeys(grid.get((r, c), '')
+                                      for r in range(len(header_rows)) if grid.get((r, c), ''))))
+    for row in rows:
+        if any(row is h for h in header_rows):
+            continue
+        cells = row.find_all(['th', 'td'], recursive=False)
+        if not cells:
+            continue
+        label = _text(cells[0])
+        if len(cells) == 1:
+            lines.append(label)
+            continue
+        values = []
+        for c, cell in enumerate(cells[1:], 1):
+            header = headers[c] if c < len(headers) else str(c)
+            values.append(f'{header}: {_text(cell)}')
+        line = label + ' | ' + ' | '.join(values)
+        if len(line) <= 400:
+            lines.append(line)
+        else:
+            lines.extend(label + ' | ' + value for value in values)
+    return '\n'.join(lines)
 
 
 def chunk_document(file_name: str, html: str) -> list[Document]:
-    """Task 1.2: split one document into chunks of at most MAX_CHUNK_CHARS characters.
-
-    Every chunk needs the metadata "source" (= file_name), "company", "fiscal_year" (an int) and
-    "doc_type" (one of DOC_TYPES). Do not call the LLM here.
-    """
+    """Split by sections/paragraphs and whole table rows, keeping each chunk self-contained."""
     ### YOUR CODE HERE
-    return []
+    soup = BeautifulSoup(html, 'html.parser')
+    meta = _metadata(file_name, soup)
+    for unwanted in soup.find_all(['script', 'style', 'nav', 'head']):
+        unwanted.decompose()
+    chunks = []
+    section = ''
+    pending = []
+
+    def emit(text, kind='text', title=None):
+        title = section if title is None else title
+        header = f"{meta['company']} | {title}\n"
+        header = header[:250]
+        for piece in _split_text(text, MAX_CHUNK_CHARS - len(header)):
+            chunks.append(Document(page_content=header + piece,
+                                   metadata={**meta, 'section': title, 'kind': kind}))
+
+    def flush():
+        if pending:
+            emit('\n'.join(pending))
+            pending.clear()
+
+    for node in (soup.body or soup).find_all(['h1', 'h2', 'h3', 'p', 'li', 'table', 'div']):
+        if node.find_parent('table') or node.find_parent(['p', 'li']):
+            continue
+        if node.name == 'div' and (node.get('class') != ['broker']):
+            continue
+        if node.name in ('h1', 'h2', 'h3'):
+            flush()
+            section = _text(node)
+            pending.append(section)
+        elif node.name == 'table':
+            flush()
+            lines = table_to_text(str(node)).splitlines()
+            caption = _text(node.caption) if node.caption else section
+            body = lines[1:] if node.caption else lines
+            buffer = []
+            for line in body:
+                if buffer and len(caption) + len('\n'.join(buffer)) + len(line) > 1000:
+                    emit(caption + '\n' + '\n'.join(buffer), 'table')
+                    buffer = []
+                buffer.append(line)
+            if buffer:
+                emit(caption + '\n' + '\n'.join(buffer), 'table')
+        else:
+            text = _text(node)
+            if text:
+                if sum(map(len, pending)) + len(text) > 1000:
+                    flush()
+                pending.append(text)
+    flush()
+    return chunks
 
 
 def parse_query(question: str) -> dict:
-    """Task 2.2: {"companies": [names], "fiscal_year": int or None, "doc_type": one of DOC_TYPES}.
-
-    The rules for each field are under Task 2.2 in the handout. You may use make_llm() here.
-    """
+    """Extract question entities, including unseen companies, using grammatical slots."""
     ### YOUR CODE HERE
-    return {}
+    q = question.replace('’', "'").strip()
+    low = q.lower()
+    doc_type = ('earnings_call' if re.search(r'earnings\s+(?:conference\s+)?call', low)
+                else 'research_report' if re.search(r'\b(?:rating|target price|forecast|results review|broker|estimate)\b', low)
+                else 'annual_report')
+    year = re.search(r'\b(?:FY\s*)?(20\d{2})\b', q, re.I)
+    # Captures a complete title-cased name; possessives terminate the name.
+    name = r"[A-Z][A-Za-z0-9&.-]*(?:\s+(?:[A-Z][A-Za-z0-9&.-]*|of|and|&))*"
+    companies = []
+    if re.search(r'which company', low) and ':' in q:
+        companies = re.split(r'\s+(?:or|and)\s+', q.rsplit(':', 1)[1].rstrip(' ?.'), flags=re.I)
+    else:
+        patterns = [
+            rf"({name})(?:'s|')\s+(?:revenue|total|net|gross|operating|chief|Chief|financial|management|shares|lobbying|customer|[A-Z])",
+            rf"\b(?:did|does)\s+({name})\s+(?:hold|report|generate|earn|spend|announce)",
+            rf"\bforecast\s+for\s+({name})",
+            rf"\bgive\s+({name})\s+in\b",
+            rf"\bis\s+({name})\s+headquartered",
+            rf"\baudited\s+({name})(?:'s|')?\s+financial",
+            rf"\b(?:of|for)\s+((?!FY\d{{4}}\b){name})(?=\s+(?:in|at|during|for|as)\b|[?,]|$)",
+        ]
+        for pattern in patterns:
+            match = re.search(pattern, q)
+            if match:
+                companies = [match.group(1)]
+                break
+        if not companies:
+            match = re.search(rf"({name})(?:'s|')", q)
+            if match:
+                companies = [match.group(1)]
+    return {'companies': [c.strip() for c in companies],
+            'fiscal_year': int(year.group(1)) if year else None, 'doc_type': doc_type}
 
 
 def build_index(chunks: list[Document]) -> Any:
-    """Task 2: index the chunks of the whole corpus (the output of chunk_document), once per run.
-
-    Return anything retrieve() needs: a BM25 or TF-IDF index, the chunks grouped by metadata, ...
-    """
+    """Build a lexical BM25 index only from the supplied document chunks."""
     ### YOUR CODE HERE
-    return None
+    tokens = [_tokenize(c.page_content) for c in chunks]
+    return {'chunks': list(chunks), 'tokens': [set(t) for t in tokens],
+            'bm25': BM25Okapi([t or ['__empty__'] for t in tokens]) if chunks else None,
+            'companies': {company_key(c.metadata['company']) for c in chunks}}
 
 
 def retrieve(index: Any, question: str) -> list[Document]:
-    """Tasks 2 and 3: at most MAX_RETRIEVED of the chunks given to build_index, best first.
-
-    Return [] when the corpus cannot answer the question: the generator then answers NOT_FOUND.
-    """
+    """Return at most five original chunks, or [] when evidence is insufficient."""
     ### YOUR CODE HERE
-    return []
+    return _retrieve(index, question)
 
 
 # =============================================================================

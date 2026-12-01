@@ -1,0 +1,22 @@
+{
+  "variant": "V9",
+  "change": "Abstain on missing entities, years or metrics",
+  "mode": "live",
+  "chunks": 1165,
+  "recall_at_5": 1.0,
+  "kept": 1.0,
+  "rejected": 1.0,
+  "abstention_points": 10.0,
+  "accuracy": 1.0,
+  "index_seconds": 0.3938841666094959,
+  "retrieval_seconds": 0.13334766728803515,
+  "total_seconds": 7.031081749591976,
+  "generator_usage": {
+    "llm_calls": 46,
+    "llm_input_tokens": 55228,
+    "llm_output_tokens": 165,
+    "cost_usd": 0.008400000000000005
+  },
+  "missed_evidence": [],
+  "wrong_answers": []
+}

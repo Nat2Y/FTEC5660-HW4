@@ -1,0 +1,50 @@
+{
+  "variant": "V3",
+  "change": "Normalize lexical tokens",
+  "mode": "live",
+  "chunks": 1165,
+  "recall_at_5": 0.717391304347826,
+  "kept": 1.0,
+  "rejected": 0.0,
+  "abstention_points": 0,
+  "accuracy": 0.7833333333333333,
+  "index_seconds": 0.38393608340993524,
+  "retrieval_seconds": 0.14801712473854423,
+  "total_seconds": 7.080134958028793,
+  "generator_usage": {
+    "llm_calls": 60,
+    "llm_input_tokens": 47132,
+    "llm_output_tokens": 201,
+    "cost_usd": 0.007100000000000002
+  },
+  "missed_evidence": [
+    "q002",
+    "q003",
+    "q007",
+    "q009",
+    "q013",
+    "q016",
+    "q018",
+    "q022",
+    "q029",
+    "q040",
+    "q046",
+    "q053",
+    "q054"
+  ],
+  "wrong_answers": [
+    "q002",
+    "q003",
+    "q007",
+    "q009",
+    "q013",
+    "q016",
+    "q018",
+    "q026",
+    "q029",
+    "q040",
+    "q044",
+    "q046",
+    "q054"
+  ]
+}

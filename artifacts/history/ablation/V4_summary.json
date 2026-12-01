@@ -1,0 +1,22 @@
+{
+  "variant": "V4",
+  "change": "Parse queries and route by metadata",
+  "mode": "live",
+  "chunks": 1165,
+  "recall_at_5": 1.0,
+  "kept": 1.0,
+  "rejected": 0.7142857142857143,
+  "abstention_points": 7.142857142857144,
+  "accuracy": 1.0,
+  "index_seconds": 0.3775107921101153,
+  "retrieval_seconds": 0.1264456668868661,
+  "total_seconds": 5.837471625301987,
+  "generator_usage": {
+    "llm_calls": 50,
+    "llm_input_tokens": 51431,
+    "llm_output_tokens": 175,
+    "cost_usd": 0.007899999999999997
+  },
+  "missed_evidence": [],
+  "wrong_answers": []
+}

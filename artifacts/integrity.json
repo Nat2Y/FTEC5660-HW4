@@ -1,0 +1,16 @@
+{
+  "upstream_commit": "89141195ffc63004dec6e8cac1d6ad19e7c862a4",
+  "provided_code_unchanged": true,
+  "provided_code_sha256": "0b580fdabae5fe69324d3bef62d82f418e8fe17b7155659c92bc198680fa0b2d",
+  "student_implementation_sha256": "8dcc865bcb753e29321aa00b7a6405bb7fdbe29aa4a8f200c262925e1c2dceee",
+  "runtime_dependencies": {
+    "langchain-core": "1.8.5",
+    "langchain-community": "0.4.2",
+    "langchain-text-splitters": "1.2.0",
+    "langchain-deepseek": "1.2.1",
+    "beautifulsoup4": "4.15.0",
+    "lxml": "6.2.1",
+    "rank-bm25": "0.2.2",
+    "python-dotenv": "1.2.4"
+  }
+}

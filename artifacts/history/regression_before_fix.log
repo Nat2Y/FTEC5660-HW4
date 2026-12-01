@@ -1,0 +1,193 @@
+.....................................FFFFFFFF.                           [100%]
+=================================== FAILURES ===================================
+_ test_parse_query_of_for_phrasing[What was the revenue of Juniper Analytics in FY2031?-Juniper Analytics] _
+
+question = 'What was the revenue of Juniper Analytics in FY2031?'
+name = 'Juniper Analytics'
+
+    @pytest.mark.parametrize('question, name', [
+        ('What was the revenue of Juniper Analytics in FY2031?', 'Juniper Analytics'),
+        ('What was the revenue for Juniper Analytics in FY2031?', 'Juniper Analytics'),
+        ('Who was the CFO of Juniper Analytics at the end of FY2031?', 'Juniper Analytics'),
+        ('What was the revenue of Juniper Analytical Systems in FY2031?', 'Juniper Analytical Systems'),
+    ])
+    def test_parse_query_of_for_phrasing(question, name):
+>       assert h.parse_query(question) == {'companies': [name], 'fiscal_year': 2031,
+                                           'doc_type': 'annual_report'}
+E       AssertionError: assert {'companies':...nnual_report'} == {'companies':...nnual_report'}
+E
+E         Omitting 2 identical items, use -vv to show
+E         Differing items:
+E         {'companies': []} != {'companies': ['Juniper Analytics']}
+E         Use -v to get more diff
+
+test_hw4.py:164: AssertionError
+_ test_parse_query_of_for_phrasing[What was the revenue for Juniper Analytics in FY2031?-Juniper Analytics] _
+
+question = 'What was the revenue for Juniper Analytics in FY2031?'
+name = 'Juniper Analytics'
+
+    @pytest.mark.parametrize('question, name', [
+        ('What was the revenue of Juniper Analytics in FY2031?', 'Juniper Analytics'),
+        ('What was the revenue for Juniper Analytics in FY2031?', 'Juniper Analytics'),
+        ('Who was the CFO of Juniper Analytics at the end of FY2031?', 'Juniper Analytics'),
+        ('What was the revenue of Juniper Analytical Systems in FY2031?', 'Juniper Analytical Systems'),
+    ])
+    def test_parse_query_of_for_phrasing(question, name):
+>       assert h.parse_query(question) == {'companies': [name], 'fiscal_year': 2031,
+                                           'doc_type': 'annual_report'}
+E       AssertionError: assert {'companies':...nnual_report'} == {'companies':...nnual_report'}
+E
+E         Omitting 2 identical items, use -vv to show
+E         Differing items:
+E         {'companies': []} != {'companies': ['Juniper Analytics']}
+E         Use -v to get more diff
+
+test_hw4.py:164: AssertionError
+_ test_parse_query_of_for_phrasing[Who was the CFO of Juniper Analytics at the end of FY2031?-Juniper Analytics] _
+
+question = 'Who was the CFO of Juniper Analytics at the end of FY2031?'
+name = 'Juniper Analytics'
+
+    @pytest.mark.parametrize('question, name', [
+        ('What was the revenue of Juniper Analytics in FY2031?', 'Juniper Analytics'),
+        ('What was the revenue for Juniper Analytics in FY2031?', 'Juniper Analytics'),
+        ('Who was the CFO of Juniper Analytics at the end of FY2031?', 'Juniper Analytics'),
+        ('What was the revenue of Juniper Analytical Systems in FY2031?', 'Juniper Analytical Systems'),
+    ])
+    def test_parse_query_of_for_phrasing(question, name):
+>       assert h.parse_query(question) == {'companies': [name], 'fiscal_year': 2031,
+                                           'doc_type': 'annual_report'}
+E       AssertionError: assert {'companies':...nnual_report'} == {'companies':...nnual_report'}
+E
+E         Omitting 2 identical items, use -vv to show
+E         Differing items:
+E         {'companies': []} != {'companies': ['Juniper Analytics']}
+E         Use -v to get more diff
+
+test_hw4.py:164: AssertionError
+_ test_parse_query_of_for_phrasing[What was the revenue of Juniper Analytical Systems in FY2031?-Juniper Analytical Systems] _
+
+question = 'What was the revenue of Juniper Analytical Systems in FY2031?'
+name = 'Juniper Analytical Systems'
+
+    @pytest.mark.parametrize('question, name', [
+        ('What was the revenue of Juniper Analytics in FY2031?', 'Juniper Analytics'),
+        ('What was the revenue for Juniper Analytics in FY2031?', 'Juniper Analytics'),
+        ('Who was the CFO of Juniper Analytics at the end of FY2031?', 'Juniper Analytics'),
+        ('What was the revenue of Juniper Analytical Systems in FY2031?', 'Juniper Analytical Systems'),
+    ])
+    def test_parse_query_of_for_phrasing(question, name):
+>       assert h.parse_query(question) == {'companies': [name], 'fiscal_year': 2031,
+                                           'doc_type': 'annual_report'}
+E       AssertionError: assert {'companies':...nnual_report'} == {'companies':...nnual_report'}
+E
+E         Omitting 2 identical items, use -vv to show
+E         Differing items:
+E         {'companies': []} != {'companies': ['Juniper Analytical Systems']}
+E         Use -v to get more diff
+
+test_hw4.py:164: AssertionError
+_ test_retrieve_paraphrases_keep_required_evidence[q002-What was the revenue of Brightwater Software in FY2025, in USD millions?] _
+
+public_data = ({'doc_001.html': [Document(metadata={'source': 'doc_001.html', 'company': 'Orchid Bay Hotels Ltd.', 'fiscal_year': 20...gy', 'brightwater software', 'corvane pharma', 'halcyon freight', 'kestrel semiconductor', 'lumen harbor foods', ...}})
+qid = 'q002'
+question = 'What was the revenue of Brightwater Software in FY2025, in USD millions?'
+
+    @pytest.mark.parametrize('qid, question', [
+        ('q002', 'What was the revenue of Brightwater Software in FY2025, in USD millions?'),
+        ('q014', "Who was Halcyon Freight's CFO at the end of FY2025?"),
+        ('q010', "Who was Brightwater Software's CEO at the end of FY2025?"),
+        ('q048', 'Who was the CFO of Northgate Robotics at the end of FY2025?'),
+    ])
+    def test_retrieve_paraphrases_keep_required_evidence(public_data, qid, question):
+        _, _, index = public_data
+        gold = h.load_json(ROOT / 'ground_truth.json')[qid]
+>       assert h.parse_score(h.parse_query(question), gold) == 1
+E       AssertionError: assert 0.6666666666666666 == 1
+E        +  where 0.6666666666666666 = <function parse_score at 0x10c73afc0>({'companies': [], 'fiscal_year': 2025, 'doc_type': 'annual_report'}, {'category': 'table', 'type': 'number', 'answer': 1574.7, 'evidence': [[['doc_020.html', '1,574.7'], ['doc_021.html', '1,574.7']]], ...})
+E        +    where <function parse_score at 0x10c73afc0> = h.parse_score
+E        +    and   {'companies': [], 'fiscal_year': 2025, 'doc_type': 'annual_report'} = <function parse_query at 0x10c73a2a0>('What was the revenue of Brightwater Software in FY2025, in USD millions?')
+E        +      where <function parse_query at 0x10c73a2a0> = h.parse_query
+
+test_hw4.py:177: AssertionError
+_ test_retrieve_paraphrases_keep_required_evidence[q014-Who was Halcyon Freight's CFO at the end of FY2025?] _
+
+public_data = ({'doc_001.html': [Document(metadata={'source': 'doc_001.html', 'company': 'Orchid Bay Hotels Ltd.', 'fiscal_year': 20...gy', 'brightwater software', 'corvane pharma', 'halcyon freight', 'kestrel semiconductor', 'lumen harbor foods', ...}})
+qid = 'q014', question = "Who was Halcyon Freight's CFO at the end of FY2025?"
+
+    @pytest.mark.parametrize('qid, question', [
+        ('q002', 'What was the revenue of Brightwater Software in FY2025, in USD millions?'),
+        ('q014', "Who was Halcyon Freight's CFO at the end of FY2025?"),
+        ('q010', "Who was Brightwater Software's CEO at the end of FY2025?"),
+        ('q048', 'Who was the CFO of Northgate Robotics at the end of FY2025?'),
+    ])
+    def test_retrieve_paraphrases_keep_required_evidence(public_data, qid, question):
+        _, _, index = public_data
+        gold = h.load_json(ROOT / 'ground_truth.json')[qid]
+        assert h.parse_score(h.parse_query(question), gold) == 1
+>       assert h.retrieval_hit(h.retrieve(index, question), gold)
+E       assert False
+E        +  where False = <function retrieval_hit at 0x10c73b100>([], {'category': 'fact', 'type': 'name', 'answer': 'Rachel Nyberg', 'reject': ['Ursula Schultz'], ...})
+E        +    where <function retrieval_hit at 0x10c73b100> = h.retrieval_hit
+E        +    and   [] = <function retrieve at 0x10c73a3e0>({'chunks': [Document(metadata={'source': 'doc_001.html', 'company': 'Orchid Bay Hotels Ltd.', 'fiscal_year': 2024, 'do...rgy', 'brightwater software', 'corvane pharma', 'halcyon freight', 'kestrel semiconductor', 'lumen harbor foods', ...}}, "Who was Halcyon Freight's CFO at the end of FY2025?")
+E        +      where <function retrieve at 0x10c73a3e0> = h.retrieve
+
+test_hw4.py:178: AssertionError
+_ test_retrieve_paraphrases_keep_required_evidence[q010-Who was Brightwater Software's CEO at the end of FY2025?] _
+
+public_data = ({'doc_001.html': [Document(metadata={'source': 'doc_001.html', 'company': 'Orchid Bay Hotels Ltd.', 'fiscal_year': 20...gy', 'brightwater software', 'corvane pharma', 'halcyon freight', 'kestrel semiconductor', 'lumen harbor foods', ...}})
+qid = 'q010'
+question = "Who was Brightwater Software's CEO at the end of FY2025?"
+
+    @pytest.mark.parametrize('qid, question', [
+        ('q002', 'What was the revenue of Brightwater Software in FY2025, in USD millions?'),
+        ('q014', "Who was Halcyon Freight's CFO at the end of FY2025?"),
+        ('q010', "Who was Brightwater Software's CEO at the end of FY2025?"),
+        ('q048', 'Who was the CFO of Northgate Robotics at the end of FY2025?'),
+    ])
+    def test_retrieve_paraphrases_keep_required_evidence(public_data, qid, question):
+        _, _, index = public_data
+        gold = h.load_json(ROOT / 'ground_truth.json')[qid]
+        assert h.parse_score(h.parse_query(question), gold) == 1
+>       assert h.retrieval_hit(h.retrieve(index, question), gold)
+E       assert False
+E        +  where False = <function retrieval_hit at 0x10c73b100>([], {'category': 'fact', 'type': 'name', 'answer': 'Yara Castillo', 'evidence': [[['doc_020.html', 'Yara Castillo'], ['doc_034.html', 'Yara Castillo']]], ...})
+E        +    where <function retrieval_hit at 0x10c73b100> = h.retrieval_hit
+E        +    and   [] = <function retrieve at 0x10c73a3e0>({'chunks': [Document(metadata={'source': 'doc_001.html', 'company': 'Orchid Bay Hotels Ltd.', 'fiscal_year': 2024, 'do...rgy', 'brightwater software', 'corvane pharma', 'halcyon freight', 'kestrel semiconductor', 'lumen harbor foods', ...}}, "Who was Brightwater Software's CEO at the end of FY2025?")
+E        +      where <function retrieve at 0x10c73a3e0> = h.retrieve
+
+test_hw4.py:178: AssertionError
+_ test_retrieve_paraphrases_keep_required_evidence[q048-Who was the CFO of Northgate Robotics at the end of FY2025?] _
+
+public_data = ({'doc_001.html': [Document(metadata={'source': 'doc_001.html', 'company': 'Orchid Bay Hotels Ltd.', 'fiscal_year': 20...gy', 'brightwater software', 'corvane pharma', 'halcyon freight', 'kestrel semiconductor', 'lumen harbor foods', ...}})
+qid = 'q048'
+question = 'Who was the CFO of Northgate Robotics at the end of FY2025?'
+
+    @pytest.mark.parametrize('qid, question', [
+        ('q002', 'What was the revenue of Brightwater Software in FY2025, in USD millions?'),
+        ('q014', "Who was Halcyon Freight's CFO at the end of FY2025?"),
+        ('q010', "Who was Brightwater Software's CEO at the end of FY2025?"),
+        ('q048', 'Who was the CFO of Northgate Robotics at the end of FY2025?'),
+    ])
+    def test_retrieve_paraphrases_keep_required_evidence(public_data, qid, question):
+        _, _, index = public_data
+        gold = h.load_json(ROOT / 'ground_truth.json')[qid]
+>       assert h.parse_score(h.parse_query(question), gold) == 1
+E       AssertionError: assert 0.6666666666666666 == 1
+E        +  where 0.6666666666666666 = <function parse_score at 0x10c73afc0>({'companies': [], 'fiscal_year': 2025, 'doc_type': 'annual_report'}, {'category': 'fact', 'type': 'name', 'answer': 'Thomas Kaur', 'reject': ['Nadia Moreau'], ...})
+E        +    where <function parse_score at 0x10c73afc0> = h.parse_score
+E        +    and   {'companies': [], 'fiscal_year': 2025, 'doc_type': 'annual_report'} = <function parse_query at 0x10c73a2a0>('Who was the CFO of Northgate Robotics at the end of FY2025?')
+E        +      where <function parse_query at 0x10c73a2a0> = h.parse_query
+
+test_hw4.py:177: AssertionError
+=========================== short test summary info ============================
+FAILED test_hw4.py::test_parse_query_of_for_phrasing[What was the revenue of Juniper Analytics in FY2031?-Juniper Analytics]
+FAILED test_hw4.py::test_parse_query_of_for_phrasing[What was the revenue for Juniper Analytics in FY2031?-Juniper Analytics]
+FAILED test_hw4.py::test_parse_query_of_for_phrasing[Who was the CFO of Juniper Analytics at the end of FY2031?-Juniper Analytics]
+FAILED test_hw4.py::test_parse_query_of_for_phrasing[What was the revenue of Juniper Analytical Systems in FY2031?-Juniper Analytical Systems]
+FAILED test_hw4.py::test_retrieve_paraphrases_keep_required_evidence[q002-What was the revenue of Brightwater Software in FY2025, in USD millions?]
+FAILED test_hw4.py::test_retrieve_paraphrases_keep_required_evidence[q014-Who was Halcyon Freight's CFO at the end of FY2025?]
+FAILED test_hw4.py::test_retrieve_paraphrases_keep_required_evidence[q010-Who was Brightwater Software's CEO at the end of FY2025?]
+FAILED test_hw4.py::test_retrieve_paraphrases_keep_required_evidence[q048-Who was the CFO of Northgate Robotics at the end of FY2025?]
+8 failed, 38 passed in 6.38s

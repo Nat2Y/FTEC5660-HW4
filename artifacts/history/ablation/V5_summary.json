@@ -1,0 +1,22 @@
+{
+  "variant": "V5",
+  "change": "Rerank by metric coverage and source fields",
+  "mode": "live",
+  "chunks": 1165,
+  "recall_at_5": 1.0,
+  "kept": 1.0,
+  "rejected": 0.7142857142857143,
+  "abstention_points": 7.142857142857144,
+  "accuracy": 1.0,
+  "index_seconds": 0.400415875017643,
+  "retrieval_seconds": 0.14149275003001094,
+  "total_seconds": 5.798530458007008,
+  "generator_usage": {
+    "llm_calls": 50,
+    "llm_input_tokens": 60696,
+    "llm_output_tokens": 171,
+    "cost_usd": 0.0092
+  },
+  "missed_evidence": [],
+  "wrong_answers": []
+}
